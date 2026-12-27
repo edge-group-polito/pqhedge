@@ -29,7 +29,7 @@ Start with one build and replay using a C compiler and GNU Make. On a fresh chec
 make test-ml-kem-512
 ```
 
-Look for `100 vectors, 0 failures` in the result. The compiled programs go in `build/`, and the vectors go in `vectors/rsp/`. If you previously ran with a different vector count, run `make clean-rsp` to clear the generated vectors before testing again.
+A successful run is reported as `100 vectors, 0 failures`. Compiled programs are saved in `build/` and vectors in `vectors/rsp/`. If a different vector count was used earlier, a fresh checkout or `make clean clean-rsp` can be used before testing again. Both the old programs and their vectors need to be cleared because the count is set when the generator is built.
 
 ```bash
 make test-all                # 23 parameter sets and two official Falcon replays, 100 vectors each
