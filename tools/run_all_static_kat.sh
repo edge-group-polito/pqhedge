@@ -181,10 +181,13 @@ declare -A REPRESENTATIVE=(
 
 # Extra compile flags a family's static folder needs with plain gcc (libraries after the sources); same values as
 # the `static_gcc_flags` keys of tools/algo_registry.json. (sqisign-r3 only needs -I., which is already in the default CFLAGS.)
+#
+# For cross-compilation, the toolchain ISA flags are supplied through CFLAGS.
 declare -A FAMILY_FLAGS=(
     [sdith-r3]="-lm"
     [fndsa-exp]="-D_GNU_SOURCE -DFNDSA_AVX2=0 -DFNDSA_SSE2=0 -DFNDSA_NEON=0 -DFNDSA_RV64D=0"
     [falcon-fxp]="-D_GNU_SOURCE ntrugen/src/*.c"
+    [slhdsa-haraka-aes]="-DSPX_HARAKA_RVAES_ACCEL"
 )
 
 # Full family list, standardized + extra -- used for --list and for

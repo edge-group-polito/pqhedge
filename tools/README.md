@@ -18,6 +18,26 @@ documentation of the static-test flow lives in [`../docs/static-tests.md`](../do
 | [`check_links.py`](check_links.py) | Checks that every relative link and anchor in the Markdown files resolves | `python3 -I tools/check_links.py` |
 | `assemble_*.sh`, `build_*_main.sh` | One-off assembly of a ported family from its official package (MQOM, FAEST-R3) and generation of hand-run `main.c` files for older ports | see the header of each script and the family READMEs |
 
+## Haraka-AES static tests on RISC-V
+
+RISC-V binaries must be executable on the test host, either directly or through
+an emulator. For example, with RISC-V GNU GCC installed and QEMU user-mode
+execution configured on Linux, one known-answer test can be run with:
+
+```bash
+QEMU_CPU=rv64,zkne=true \
+MAKEFLAGS="ARCH=riscv64 CC=riscv64-linux-gnu-gcc" \
+CFLAGS="-O2 -std=c11 -I. -march=rv64gc_zkne -static" \
+  bash tools/run_all_static_kat.sh --targets HARAKAAESp128fsimple \
+    --kat-num 1 --cc riscv64-linux-gnu-gcc
+```
+
+The target architecture and generator compiler are passed through `MAKEFLAGS`.
+The instruction-set option is passed through `CFLAGS` so it reaches both the
+vector generator and the static test compiler. Settings supplied with
+`--cc` and `--cflags` apply to compilation of the static test folder.
+All six cases can be selected with `--targets slhdsa-haraka-aes`.
+
 ## Regenerating tables and figures
 
 Linux, a C compiler and the GNU linker are required for the host benchmark. Process information and CPU affinity are obtained through Linux interfaces.

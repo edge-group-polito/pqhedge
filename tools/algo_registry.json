@@ -2900,6 +2900,7 @@
         "api.h",
         "params.h"
       ],
+      "static_gcc_flags": "-DSPX_HARAKA_RVAES_ACCEL",
       "requires_riscv": true
     },
     "HARAKAAESp128frobust": {
@@ -2914,6 +2915,7 @@
         "api.h",
         "params.h"
       ],
+      "static_gcc_flags": "-DSPX_HARAKA_RVAES_ACCEL",
       "requires_riscv": true
     },
     "HARAKAAESp192fsimple": {
@@ -2928,6 +2930,7 @@
         "api.h",
         "params.h"
       ],
+      "static_gcc_flags": "-DSPX_HARAKA_RVAES_ACCEL",
       "requires_riscv": true
     },
     "HARAKAAESp192frobust": {
@@ -2942,6 +2945,7 @@
         "api.h",
         "params.h"
       ],
+      "static_gcc_flags": "-DSPX_HARAKA_RVAES_ACCEL",
       "requires_riscv": true
     },
     "HARAKAAESp256fsimple": {
@@ -2956,6 +2960,7 @@
         "api.h",
         "params.h"
       ],
+      "static_gcc_flags": "-DSPX_HARAKA_RVAES_ACCEL",
       "requires_riscv": true
     },
     "HARAKAAESp256frobust": {
@@ -2970,6 +2975,7 @@
         "api.h",
         "params.h"
       ],
+      "static_gcc_flags": "-DSPX_HARAKA_RVAES_ACCEL",
       "requires_riscv": true
     },
     "HQC2025_1": {
