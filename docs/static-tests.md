@@ -245,9 +245,15 @@ informational: the generator prints it, and the static folder must be compiled a
 the sources). Example: `make static-test-onramp-ds` now also covers MQOM and the seven `*-R3` families (family keys
 `mayo-r3`, `uov-r3`, `snova-r3`, `qruov-r3`, `sdith-r3`, `sqisign-r3`, `faest-r3`; per-variant targets `static-test-<V>-R3`).
 
+> **Static-folder boundary:** `tools/gen_static_test.py` copies whole variant source trees (including any third-party documentation such as `README.md` inside nested subdirectories) into `vectors/static/<variant>/`. `/vectors/static/` is git-ignored and should remain ignored so generated folders and third-party docs are not committed.
+
+> **Known GCC 14 issue (MAYO):** On baseline `287be78` and `9a04df6e`, under GNU `gcc-14` (`14.1.0`), the generated static `main.c` for `MAYO_1`, `MAYO_2`, `MAYO_3`, and `MAYO_5` fails to compile because `smlen` and `mlen1` are declared as `unsigned long long` instead of `size_t`, and GCC 14 treats `-Wincompatible-pointer-types` as an error by default (Apple Clang 15 emits warnings only and passes). Fixed in **Tooling PR #4** at `a8c3881c9cf84d14bb84ea87d5bd4a5303f9caf1`: owner measurement on integrated content (`53759fba...`, two tools blobs byte-identical to `a8c3881c`) gives a direct count of **`232/232` on-ramp static variants PASS** under GNU `gcc-14` (`275 PASS / 6 SKIP / 0 COMPILE_FAIL`), with independent committed-SHA confirmation scoped to **`9/9` PASS** (standalone second-member full `232/232` sweep not run). See [`../results/validation.md`](../results/validation.md).
+
+> **Stack limits and macOS Bash 3.2:** On stock macOS (Bash 3.2), updated revisions of `tools/run_all_static_kat.sh` refuse to start with exit status `1` because associative arrays require GNU Bash 4+. Consequently, the runner's stack clamp is unreachable under stock Bash 3.2; run `make static-test-<variant>` directly and execute with `ulimit -s 65532` (macOS's kernel hard cap, 4 KiB below `65536`), or invoke the runner with GNU Bash 4+.
+
 Historical verification on a Linux x86_64 host (2026-10-20/21, `tools/run_all_static_kat.sh`, 1 KAT vector, log summaries in
 [`../results/validation.md`](../results/validation.md)): the 23 standard variants, the 2 FN-DSA variants, and a sample of the
-moved families (CROSS, LESS, HAWK, the Haraka family, HQC) passed; all 232 on-ramp variants were subsequently run (228 passed with the default 8 MiB stack, and the 4 older SNOVA level-5 variants passed with `ulimit -s 65536`). `slhdsa-haraka-aes` requires a RISC-V `zkne` (`aes64esm`) environment to produce KAT data (see the table above). Note that `ulimit -s 65536` exceeds macOS's hard stack cap of `65532` KiB, so stack limits are host-dependent.
+moved families (CROSS, LESS, HAWK, the Haraka family, HQC) passed; all 232 on-ramp variants were subsequently run (228 passed with the default 8 MiB stack, and the 4 older SNOVA level-5 variants passed with `ulimit -s 65536`). `slhdsa-haraka-aes` requires a RISC-V `zkne` (`aes64esm`) environment to produce KAT data (see the table above). Note that `ulimit -s 65536` exceeds macOS's hard stack cap of `65532` KiB, so stack limits are host-dependent. For the 2026-12-28 multi-platform verification records, see [`../results/validation.md`](../results/validation.md).
 
 ## Adding a new family
 
@@ -374,7 +380,7 @@ tools/run_all_static_kat.sh --list
 | `-k`, `--kat-num N` | `1` | `STATIC_KATNUM` value |
 | `-m`, `--run-mode MODE` | `all` | `all` \| `keygen` \| `sign` \| `verify` — toggles `RUN_*` combos (see script header) |
 | `-t`, `--targets LIST` | `all` | space-separated variant and/or family names, or `all` |
-| `-b`, `--benchmark-all` | off | when `--targets` is `all`, also include 29 representative variants (52 of 281 total; sampling mode, not full coverage) |
+| `-b`, `--benchmark-all` | off | when `--targets` is `all`, also include 29 representative entries (52 runs covering 50 distinct variants of 281; `slhdsa-sha2` and `slhdsa-shake` repeat `SLH-DSA-SHA2-128s` and `SLH-DSA-SHAKE-128s`; sampling mode, not full coverage) |
 | `-l`, `--log FILE` | `kat_golden_model_<timestamp>.log` | log file path |
 | `-c`, `--cc CC` | `gcc` | compiler |
 | `--cflags FLAGS` | `-O2 -std=c11 -I.` | compiler flags |
@@ -401,5 +407,6 @@ from the official FAEST v3 reference packages (`sw/original/faest-v3`); see the 
 with one common `CFLAGS` set, runs keygen / sign / verify of every variant (one
 operation per process, pinned to one CPU) with `bench.c` + `memtrack.c`, then
 `report.py` writes `bench/results/{results.md,results.csv,*.png}`. `make bench-l1`
-overwrites `bench/results`. `make bench-clean` removes `build/bench`. Methodology
-and regeneration: [`tools/bench/`](../tools/bench).
+overwrites `bench/results`. `make bench-clean` removes `build/bench`.
+
+**Platform requirement:** `tools/bench/` is Linux / GNU-`ld` only (uses `MAP_STACK`/`MAP_NORESERVE`, GNU `ld --wrap`, `/proc/cpuinfo`, `os.sched_setaffinity`, `/proc/self/status`, and `/proc/self/clear_refs`). Cycle counts are raw x86 TSC ticks, not core cycles. Methodology and regeneration: [`tools/bench/`](../tools/bench).

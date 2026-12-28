@@ -82,11 +82,11 @@ make static-test-mlkem static-test-hawk static-test-FAEST_128F
 
 # batch runner -- generates, compiles, runs and prints one summary (requires GNU Bash >= 4.0)
 tools/run_all_static_kat.sh                       # 23 standardized variants only (default)
-tools/run_all_static_kat.sh --benchmark-all       # 52 of 281 variants (+29 representatives; sampling mode)
+tools/run_all_static_kat.sh --benchmark-all       # 52 entries covering 50 distinct variants of 281 (2 SLH-DSA aliases repeat; sampling mode)
 tools/run_all_static_kat.sh --targets all --benchmark-all --kat-num 3
 ```
 
-`test-faest-decoupled` (12 cases) and the 137 stateful sweep parameter sets do not have static targets. The batch runner's `--benchmark-all` mode selects a 52-variant representative sample rather than all 281 registered variants.
+`test-faest-decoupled` (12 cases) and the 137 stateful sweep parameter sets do not have static targets. The batch runner's `--benchmark-all` mode selects 52 entries covering 50 distinct variants (the two SLH-DSA alias families repeat `SLH-DSA-SHA2-128s` and `SLH-DSA-SHAKE-128s`) rather than all 281 registered variants.
 
 ## Outputs and cleanup
 

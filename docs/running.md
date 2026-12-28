@@ -2,6 +2,12 @@
 
 The commands are run from the repository root, the directory containing the top-level `Makefile`.
 
+Three terms are used throughout these guides:
+
+- **Known-answer test (KAT):** a check that runs a cryptographic operation with fixed inputs and verifies that every output byte matches an expected answer.
+- **Test vector:** one recorded set of inputs and expected outputs (for example, one key pair, message, signature, or shared secret).
+- **Static test:** a self-contained C program (`main.c`, generated vector headers, and copied algorithm sources) with no file I/O, suited for bare-metal, FPGA, or RISC-V targets.
+
 ### Requirements
 
 | Tool | Required for | Notes |
@@ -12,7 +18,7 @@ The commands are run from the repository root, the directory containing the top-
 | Matplotlib | Plotting benchmark and size figures | Required by `tools/plot_results.py`. |
 | GNU Bash 4 or newer | `tools/run_all_static_kat.sh` | Stock macOS ships Bash 3.2, which lacks associative arrays (`declare -A`). |
 | Linux and GNU binutils (`ld`) | `tools/bench/` host benchmarks | Uses Linux `/proc`, `sched_setaffinity`, `MAP_STACK`, and GNU `ld --wrap`. |
-| RISC-V (`rv64gc_zkne`) | `slhdsa-haraka-aes` | Requires `aes64esm`; skipped on non-`riscv64` hosts. |
+| RISC-V (`rv64gc_zkne`) | `slhdsa-haraka-aes` | Requires `aes64esm`; skipped on non-`riscv64` hosts. Static builds also require `-DSPX_HARAKA_RVAES_ACCEL` (carried in `tools/algo_registry.json` and `tools/run_all_static_kat.sh` on updated tooling revisions; see [`../tools/README.md`](../tools/README.md)). |
 
 ## First run
 
@@ -44,7 +50,7 @@ test_dir=$(mktemp -d)
 make BUILD="$test_dir/build" RSPDIR="$test_dir/rsp" KATNUM=10 test-ml-kem-512
 ```
 
-Static generation is performed in its own temporary build and vector directories. The dynamic files are left in place.
+Static generation is performed in its own temporary build and vector directories on updated tooling revisions. The dynamic files are left in place. On baseline revisions without that isolation, `make static-test-*` rewrites the matching `vectors/rsp/` file at `STATIC_KATNUM=1`. Because `tools/run_all_static_kat.sh` checks whether `vectors/static/<variant>/main.c` exists rather than whether the current run created it, clearing `build/` and `vectors/` remains recommended before recorded runs.
 
 ## Target names
 
@@ -91,10 +97,10 @@ make test-fndsa-exp                # experimental FN-DSA (2 variants)
 make test-falcon-fxp               # experimental fixed-point Falcon (2 variants; FXP_FPR_MODE=2 default, or 0)
 make test-falcon-fxp-512 KATNUM=10 RUN_KEYGEN=0   # one variant, 10 vectors, keygen skipped
 make test-slhdsa-haraka            # legacy SPHINCS+ with Haraka (6 variants)
-make test-slhdsa-haraka-aes CFLAGS="-O2 -std=c11 -march=rv64gc_zkne" # 6 legacy variants on RISC-V
+make test-slhdsa-haraka-aes CFLAGS="-O2 -std=c11 -march=rv64gc_zkne" # on a RISC-V host; from an emulating x86_64 host, see ../tools/README.md (MAKEFLAGS='ARCH=riscv64 ...')
 ```
 
-Stateful parameter sweeps cover 137 parameter sets across six targets at default `CHECK_KATNUM=1`: `test-xmss-check` (49), `test-xmss-check-slow` (28), `test-lms-check` (8), `test-lms-check-slow` (12), `test-hss-check` (16), and `test-hss-check-slow` (24). See [`../algorithms/signatures/stateful/README.md`](../algorithms/signatures/stateful/README.md).
+Stateful parameter sweeps cover 137 parameter sets across six targets at default `CHECK_KATNUM=1`: `test-xmss-check` (49), `test-xmss-check-slow` (28), `test-lms-check` (8), `test-lms-check-slow` (12), `test-hss-check` (16), and `test-hss-check-slow` (24). The `-check-slow` targets cover tree heights 15–25 with no resume or per-variant selector, so they may not finish in a single bounded session (observed under 6-way host contention: height-15 sets ranged from 35–56 s at W1 to 8.4–12.9 min at W8 for LMS/HSS and 4.9–18.2 min for XMSS; height-20 sets ran 20–40 min for LMS/HSS W1–W4, 2.3 h for `LMS_H20_W8`, and 85 min for `XMSS-SHA2_20_192`; scaling is ~32× per +5 heights, so height-25 sets require ~10–23 h or more each). See [`../algorithms/signatures/stateful/README.md`](../algorithms/signatures/stateful/README.md).
 
 ### Static (no file I/O) tests
 
@@ -108,11 +114,11 @@ make static-test-ml-kem-512 PROFILING=cva6        # with RISC-V cycle counters (
 
 # batch runner (requires GNU Bash >= 4.0)
 tools/run_all_static_kat.sh                        # generate + compile + run + summary (23 standardized variants)
-tools/run_all_static_kat.sh --benchmark-all        # + 29 representatives (52 of 281 registered variants; sampling mode)
+tools/run_all_static_kat.sh --benchmark-all        # 52 entries covering 50 distinct variants of 281 (2 SLH-DSA aliases repeat; sampling mode)
 tools/run_all_static_kat.sh --targets all --benchmark-all --kat-num 3
 ```
 
-Some SNOVA level-5 static tests need more than the default 8 MiB stack. By default, 65,536 KiB is requested by the batch runner. If a lower hard limit is imposed by the host, the request is clamped and both sizes are logged. A 65,532 KiB limit was observed on the macOS test host.
+Some SNOVA level-5 static tests need more than the default 8 MiB stack. By default, 65,536 KiB is requested by the batch runner. If a lower hard limit is imposed by the host, the request is clamped and both sizes are logged. A 65,532 KiB limit was observed on the macOS test host. Under stock macOS Bash 3.2, updated revisions of `tools/run_all_static_kat.sh` refuse to start with exit status `1`, so the clamp is reachable only with GNU Bash 4+; otherwise run `make static-test-<variant>` and execute with `ulimit -s 65532`.
 
 ### Benchmark, tables and figures
 
